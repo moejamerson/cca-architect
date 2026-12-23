@@ -124,7 +124,33 @@ window.PROJECTS = [
   measure:["Claims supported by their quote, from a hand check of 50","Time and cost: single agent, sequential and parallel","Subtopics covered against your own checklist"],
   bullet:"Designed a multi-agent research system in which __% of claims traced to a verifiable quote; running subagents in parallel cut completion time by __%.",
   own:"Aim it at one subject you care about, and include a report you'd really want to read.",
-  adr:"When one agent beats several" }
+  adr:"When one agent beats several" },
+{ id:"P6", dir:"6-teamready", name:"TeamReady", sub:"Claude rollout kit for one company team", sc:2, weeks:"8–11 (instead of SourceTrail)", hours:"14–18", stack:"Claude Code plugins, skills, hooks, Markdown",
+  pitch:"Everything one team needs to start using Claude well: a few skills for their real tasks, safe defaults, a one-command install, a 30-minute workshop and proof that it helped.",
+  signal:"Aimed at AI enablement and IT automation roles. It shows you can get people to use AI safely, which is harder to find than someone who can write prompts.",
+  tasks:["2.4","3.1","3.2","3.5","4.1","4.2"],
+  arch:`company settings file          private plugin marketplace (git repo)
+ deny rules: secrets,           .claude-plugin/marketplace.json
+ risky commands                          |
+        |                          it-support plugin
+        |                 5-8 skills · guard hook · MCP servers
+        |                                |
+        +----------> employee's Claude Code <----------+
+                             |
+          workshop + one-page guide + who to ask
+                             |
+       before / after test --> results --> fix or drop skills`,
+  ms:[["Pick one team and find the pain","Talk to 3 to 5 people who do the job, such as IT support. List their repeated tasks, with minutes per task and what goes wrong. Choose the top five."],
+      ["Time the \"before\"","Have each person do two sample tasks their usual way. Record the time, and score quality with a short rubric you write first. Use invented tickets."],
+      ["Build 5 to 8 skills","One task each, with clear criteria and two or three real-looking examples. Rewrite any skill that needs explaining."],
+      ["Set safe defaults","Put deny rules for secrets and risky commands in a settings file. Add a guard hook to the plugin. Try to break both, and write down what got through."],
+      ["Package and teach","Bundle it as a plugin in your own marketplace, and check it with claude plugin validate. Write the one-page guide and run the 30-minute workshop."],
+      ["Time the \"after\" and publish","Repeat the test with new tasks of similar difficulty. Ask who still uses it two weeks later. Publish the results, including what didn't help."]],
+  accept:["A new person can install it and finish a real task in 15 minutes, using only the guide","Each skill has a named task, an example and an owner","The safety test lists what was tried, what was blocked and what wasn't","Skills nobody used are removed or explained","No real company data, names or screenshots appear in the public repo"],
+  measure:["Minutes per task, before and after, and how many people took part","Quality score, before and after, from the same rubric","How many people still use it after two weeks","Risky actions tried and blocked"],
+  bullet:"Designed and ran a Claude rollout kit for __ (plugin with __ skills, guardrails and training): __ people cut __ from __ to __ minutes, and __ of __ were still using it two weeks later.",
+  own:"Choose a team you know from the inside. If you've done Microsoft 365, Slack or data-protection work, start with IT support.",
+  adr:"Which rules are enforced, which are guidance, and why" }
 ];
 
 window.WEEKS = [
@@ -135,9 +161,9 @@ window.WEEKS = [
   ["Tools and MCP","2.1 2.2 2.3 2.4 2.5","RepoScout MCP: build and publish."],
   ["Configuring Claude Code","3.1 3.2 3.3","PR Sentinel: configure the repo and review from the command line."],
   ["Claude Code at work","3.4 3.5 3.6","PR Sentinel: CI, bug set, publish."],
-  ["Prompts and schemas","4.1 4.2 4.3","LedgerLift: schema, validation, retries."],
+  ["Prompts and schemas","4.1 4.2 4.3","LedgerLift: schema, validation, retries. Choosing TeamReady? Interview the team and time the \"before\" now."],
   ["Validation at scale","4.4 4.5 4.6","LedgerLift: batch run, human review, publish."],
-  ["Context and escalation","5.1 5.2 5.3","SourceTrail: coordinator, claims file, parallel research."],
-  ["Reliability","5.4 5.5 5.6","SourceTrail: failures, recovery, publish. Polish your GitHub profile."],
+  ["Context and escalation","5.1 5.2 5.3","SourceTrail: coordinator, claims file, parallel research. Or TeamReady: skills, safe defaults."],
+  ["Reliability","5.4 5.5 5.6","SourceTrail: failures, recovery, publish. Or TeamReady: workshop, results. Polish your GitHub profile."],
   ["Exam week","","First full mock early in the week. Fix weak tasks, then sit it again."]
 ];

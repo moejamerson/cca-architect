@@ -1,6 +1,6 @@
 # Projects
 
-Build ResolveDesk first. Three finished projects with measured results beat five half-built ones.
+Build ResolveDesk first. Three finished projects with measured results beat six half-built ones. For the capstone, pick SourceTrail for more multi-agent practice or TeamReady for AI enablement and IT roles.
 
 | Project | What it is | Exam scenario | Weeks | Comes with |
 |---|---|---|---|---|
@@ -9,8 +9,9 @@ Build ResolveDesk first. Three finished projects with measured results beat five
 | [PR Sentinel](3-pr-sentinel/) | Pull request reviewer developers trust | Claude Code in CI | 6–7 | Brief only |
 | [LedgerLift](4-ledgerlift/) | Invoice extraction that admits doubt | Structured data extraction | 8–9 | Brief only |
 | [SourceTrail](5-sourcetrail/) | Research team that shows its sources | Multi-agent research | 10–11 | Brief only |
+| [TeamReady](6-teamready/) | Claude rollout kit for one company team | Code generation with Claude Code | 8–11 (instead of SourceTrail) | Brief only |
 
-"Code generation with Claude Code", the sixth scenario, is covered by how you build all five: a CLAUDE.md, rules, skills, plan mode and example-driven refinement (task 3.5) in your daily work.
+Together they cover all six exam scenarios.
 
 ## Rules that keep these credible
 

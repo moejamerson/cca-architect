@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>CCA study assistant</title>
-<meta name="claude:search" content="A study app for the Claude Certified Architect Foundations exam. It has short lessons for every exam task, practice questions, a check-up that builds a personal study list, a timed 60-question mock exam, flashcards, a 12-week plan, five portfolio projects with checklists and a Claude tutor. A building on a coral sky lights up a window for each topic learned.">
+<meta name="claude:search" content="A study app for the Claude Certified Architect Foundations exam. It has short lessons for every exam task, practice questions, a check-up that builds a personal study list, a timed 60-question mock exam, flashcards, a 12-week plan, six portfolio projects with checklists and a Claude tutor. A building on a coral sky lights up a window for each topic learned.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:"Hanken Grotesk";src:url(font.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -271,8 +271,8 @@ function cards(){const q=queue(),c=q[0],fr=fresh().length;
   :`<div class="note"><h3>Nothing due</h3><p>${fr?`${fr} new card${fr>1?"s are":" is"} ready. New ones unlock as you read lessons.`:"Read more lessons to unlock new cards."}</p></div>${fr?`<button class="b p" id="cnew" data-a="cnew">Learn ${Math.min(10,fr)} new</button>`:`<a class="b p" href="#lessons">Go to lessons</a>`}`}
   <p class="soft" style="margin-top:28px">${Object.keys(S.cards).length} of ${CARDS.length} cards started.</p></div>`}
 
-function projects(){return`<div class="w"><h1>Portfolio projects</h1><p class="lead" style="margin:12px 0">Five builds that cover the exam scenarios and give a hiring manager something to click.</p>
-  <p>Finish ResolveDesk and two others well before you try all five. Three projects with measured results beat five half-built ones. ResolveDesk comes with starter code and tests. The rest are briefs you build from scratch.</p>
+function projects(){return`<div class="w"><h1>Portfolio projects</h1><p class="lead" style="margin:12px 0">Six builds that cover all six exam scenarios and give a hiring manager something to click.</p>
+  <p>You don't need all six. Three projects with measured results beat six half-built ones. Start with ResolveDesk. For your capstone, choose SourceTrail for more multi-agent practice, which is part of the biggest exam domain, or TeamReady if you want AI enablement or IT roles. ResolveDesk comes with starter code and tests. The rest are briefs you build from scratch.</p>
   ${PROJECTS.map(p=>{const n=p.ms.filter((_,i)=>S.proj[p.id+i]).length;return`<div class="pj" id="${p.id}"><div><h2>${p.name}</h2><p style="margin-top:6px"><strong>${p.sub}</strong></p><p>${esc(p.pitch)}</p><p>${esc(p.signal)}</p><p class="soft">Weeks ${p.weeks} · ${p.hours} hours · ${p.stack}</p><div class="chips">${p.tasks.map(chip).join("")}</div></div>
   <div><div class="row" style="justify-content:space-between"><strong>Milestones</strong><span>${n}/${p.ms.length}</span></div>${p.ms.map((m,i)=>`<label class="ck"><input type="checkbox" id="${p.id}-${i}" data-a="ms" data-k="${p.id+i}" ${S.proj[p.id+i]?"checked":""}><span><strong>${esc(m[0])}.</strong> ${esc(m[1])}</span></label>`).join("")}
   <details><summary>Design, checks and resume line</summary><pre tabindex="0"><code>${esc(p.arch)}</code></pre><h3>It's done when</h3><ul>${p.accept.map(a=>`<li>${esc(a)}</li>`).join("")}</ul><h3>Measure and publish</h3><ul>${p.measure.map(a=>`<li>${esc(a)}</li>`).join("")}</ul><h3>Resume line</h3><p>${esc(p.bullet)}</p><p class="soft">Fill the blanks with numbers you measured. Interviewers will ask how you got them.</p><h3>Make it yours</h3><p>${esc(p.own)}</p><h3>Decision record to write</h3><p>${esc(p.adr)}</p></details>

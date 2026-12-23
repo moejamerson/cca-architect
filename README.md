@@ -11,6 +11,7 @@ My study path for the Claude Certified Architect – Foundations exam (CCAR-F), 
 | [PR Sentinel](projects/3-pr-sentinel/) | A pull request reviewer developers trust | Not started |
 | [LedgerLift](projects/4-ledgerlift/) | Invoice extraction that admits doubt | Not started |
 | [SourceTrail](projects/5-sourcetrail/) | A research team that shows its sources | Not started |
+| [TeamReady](projects/6-teamready/) | A Claude rollout kit for one company team | Not started |
 
 Update the status as you go. When one is finished, link to its own repository and add its headline result.
 
@@ -37,7 +38,7 @@ These are also working examples for Domain 3. Read `CLAUDE.md`, `.claude/rules/`
 | 5 | Domain 2: tools and MCP | RepoScout MCP |
 | 6–7 | Domain 3: Claude Code | PR Sentinel |
 | 8–9 | Domain 4: prompts and structured output | LedgerLift |
-| 10–11 | Domain 5: context and reliability | SourceTrail |
+| 10–11 | Domain 5: context and reliability | SourceTrail or TeamReady |
 | 12 | Mock exam, weak spots, second mock | Polish your profile |
 
 About 8 hours a week.
