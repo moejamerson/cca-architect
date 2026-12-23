@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>CCA study assistant</title>
-<meta name="claude:search" content="A study app for the Claude Certified Architect Foundations exam. It has short lessons for every exam task, practice questions, a timed 60-question mock exam, flashcards, a 12-week plan, five portfolio projects with checklists and a Claude tutor. A building on a coral sky lights up a window for each topic learned.">
+<meta name="claude:search" content="A study app for the Claude Certified Architect Foundations exam. It has short lessons for every exam task, practice questions, a check-up that builds a personal study list, a timed 60-question mock exam, flashcards, a 12-week plan, five portfolio projects with checklists and a Claude tutor. A building on a coral sky lights up a window for each topic learned.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:"Hanken Grotesk";src:url(font.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -82,27 +82,29 @@ footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px;padding
 <nav aria-label="Sections"><div id="nav"></div></nav>
 <main id="main" tabindex="-1" style="outline:0"></main>
 <footer><p>Unofficial study aid. Not affiliated with or endorsed by Anthropic. Questions are original practice items, not real exam questions.</p></footer>
-<script src="lessons.js"></script><script src="questions.js"></script><script src="projects.js"></script>
+<script src="lessons.js"></script><script src="questions.js"></script><script src="checkup.js"></script><script src="projects.js"></script>
 <script>
 {
-const {DOMAINS,FOUNDATIONS,LESSONS,FACTS,DRIFT,SCENARIOS,PRACTICE,MOCK,PROJECTS,WEEKS}=window;
+const {DOMAINS,FOUNDATIONS,LESSONS,FACTS,DRIFT,SCENARIOS,PRACTICE,MOCK,CHECK,PROJECTS,WEEKS}=window;
 const $=s=>document.querySelector(s), main=$("#main"), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // backticks and code-looking words in study text
-const ALL=[...FOUNDATIONS,...LESSONS], L=Object.fromEntries(ALL.map(l=>[l.id,l])), Q=Object.fromEntries([...PRACTICE,...MOCK].map(q=>[q[0],q]));
+const ALL=[...FOUNDATIONS,...LESSONS], L=Object.fromEntries(ALL.map(l=>[l.id,l])), Q=Object.fromEntries([...PRACTICE,...MOCK,...CHECK].map(q=>[q[0],q]));
 const slug=id=>"lesson-"+id.replace(".","-"), DAY=864e5, MOCK_MS=120*60e3;
 const CARDS=[...ALL.map(l=>["c"+l.id,l.q,l.a,l.id]),...FACTS.map((f,i)=>["f"+i,f[0],f[1],null])];
-const VIEWS={plan:"Plan",lessons:"Lessons",practice:"Practice",mock:"Mock exam",cards:"Flashcards",projects:"Projects",tutor:"Tutor",exam:"Exam facts"};
+const VIEWS={plan:"Plan",checkup:"Check-up",lessons:"Lessons",practice:"Practice",mock:"Mock exam",cards:"Flashcards",projects:"Projects",tutor:"Tutor",exam:"Exam facts"};
 
 /* ---------- saved progress ---------- */
-const KEY="cca-study-v1", blank=()=>({v:1,upd:0,read:{},ans:{},cards:{},mocks:[],proj:{},live:null,sess:null,chat:[],mode:"explain",draft:"",topic:""});
+const KEY="cca-study-v1", blank=()=>({v:1,upd:0,read:{},ans:{},cards:{},mocks:[],proj:{},live:null,sess:null,chat:[],mode:"explain",draft:"",topic:"",chk:null,checks:[],cseen:{},focus:[]});
 const clean=o=>Object.assign(blank(),o&&typeof o=="object"?JSON.parse(JSON.stringify(o)):{});
 let S=blank(), ref=null, synced=false, timer=0, busy=false, dirty=false;
 let base=0; // timestamp of the cloud copy this device last matched
 try{S=clean(JSON.parse(localStorage.getItem(KEY)));base=+localStorage.getItem(KEY+"-base")||0}catch{}
 const setBase=t=>{base=t;try{localStorage.setItem(KEY+"-base",t)}catch{}};
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-function merge(a,b){const[n,o]=a.upd>=b.upd?[a,b]:[b,a],m=clean(n);for(const k of["read","ans","cards","proj"])m[k]={...o[k],...n[k]};
-  m.mocks=[...o.mocks.filter(x=>!n.mocks.some(y=>y.at===x.at)),...n.mocks].sort((x,y)=>x.at-y.at).slice(-10);m.live=n.live||o.live;if(!m.chat.length)m.chat=o.chat;return m}
+function merge(a,b){const[n,o]=a.upd>=b.upd?[a,b]:[b,a],m=clean(n);for(const k of["read","ans","cards","proj","cseen"])m[k]={...o[k],...n[k]};
+  const join=k=>[...o[k].filter(x=>!n[k].some(y=>y.at===x.at)),...n[k]].sort((x,y)=>x.at-y.at).slice(-20);m.mocks=join("mocks");m.checks=join("checks");
+  const open=(k,done)=>n[k]||(o[k]&&!m[done].some(x=>x.seed===o[k].seed)?o[k]:null);m.live=open("live","mocks");m.chk=open("chk","checks"); // never reopen a finished test
+  if(!m.chat.length)m.chat=o.chat;return m}
 function save(){S.upd=Date.now();store();dirty=true;clearTimeout(timer);timer=setTimeout(push,1500)}
 async function push(){if(!ref||!synced||busy||!dirty)return;busy=true;dirty=false;const copy=JSON.parse(JSON.stringify(S));try{await ref.set(copy);setBase(copy.upd)}catch{dirty=true;setTimeout(push,15e3)}busy=false;if(dirty)setTimeout(push,1500)}
 async function connect(){
@@ -128,7 +130,7 @@ const hash=s=>[...s].reduce((h,c)=>Math.imul(h,31)+c.charCodeAt(0)|0,7);
 const order=(id,seed)=>shuf([0,1,2,3],rng(seed+hash(id)));
 const newSeed=()=>Math.floor(Math.random()*1e9);
 const right=id=>PRACTICE.some(q=>q[1]===id&&S.ans[q[0]]?.ok);
-const lvl=id=>id[0]==="0"?(S.read[id]?2:0):(S.read[id]?1:0)+(right(id)?1:0);
+const lvl=id=>id[0]==="0"?(S.read[id]?2:0):Math.min(S.focus.includes(id)?1:2,(S.read[id]?1:0)+(right(id)?1:0)); // missed in a check-up: half lit until relearned
 const cls=id=>["","half","full"][lvl(id)];
 const say=id=>["not started","half done","done"][lvl(id)];
 const pct=(a,b)=>b?Math.round(a/b*100):0;
@@ -155,14 +157,14 @@ function md(t){ // light formatting of tutor replies: escape first, then a few s
 
 /* ---------- views ---------- */
 function plan(){
-  const n=nextLesson(), done=LESSONS.filter(l=>lvl(l.id)===2).length, wk=weekNow(), best=S.mocks.length?Math.max(...S.mocks.map(m=>m.score)):null, cd=due().length, started=S.upd>0&&Object.keys(S.read).length;
+  const fo=S.focus[0], n=fo||nextLesson(), done=LESSONS.filter(l=>lvl(l.id)===2).length, wk=weekNow(), best=S.mocks.length?Math.max(...S.mocks.map(m=>m.score)):null, cd=due().length, started=S.upd>0&&Object.keys(S.read).length;
   const last=S.mocks.at(-1), weak=last?domRes(last).filter(r=>r.ok/r.n<.7).map(r=>r.d.short):[];
   const gates=[[done===30,`All 30 windows lit`,`${done} of 30`],[!!last&&last.score>=48,"80% or more on your latest mock, inside the time limit",last?`${pct(last.score,60)}%`:"not taken"],[!!last&&!weak.length,"No domain below 70%",last?(weak.length?"work on "+weak.join(", "):"clear"):"not taken"]];
   const floors=[...DOMAINS].reverse().map(d=>{const ls=LESSONS.filter(l=>+l.id[0]===d.n);return`<div class="fl"><span><span>${d.short}</span><span>${d.w}%</span></span><div style="grid-template-columns:repeat(${ls.length},minmax(0,1fr))">${ls.map(l=>`<a class="win ${cls(l.id)}" style="height:${Math.round(d.w*3.1)}px" href="#${slug(l.id)}" title="${esc(l.t)}" aria-label="${l.id} ${esc(l.t)}, ${say(l.id)}">${l.id}</a>`).join("")}</div></div>`}).join("");
   return`<div class="hero"><div><div class="txt"><h1>${done===30?"Every light is on":started?"Pick up where you left off":"Zero to architect, one window at a time"}</h1>
-  <p style="margin-top:16px">${n?`Next: <strong>${n} ${esc(L[n].t)}</strong>`:"You've covered every topic. Time to test yourself."}</p>
-  <div class="row">${n?`<a class="b p" href="#${slug(n)}">${started?"Continue":"Start here"}</a>`:`<a class="b p" href="#mock">Take the mock exam</a>`}${cd?`<a class="b" href="#cards">Review ${cd} card${cd>1?"s":""}</a>`:""}</div></div>
-  <div class="tower">${floors}<div class="key">Each window is one exam task. Read the lesson and answer its question correctly to light it. Taller floors carry more marks.</div></div></div></div>
+  <p style="margin-top:16px">${n?`${fo?`From your check-up, ${S.focus.length} to go`:"Next"}: <strong>${n} ${esc(L[n].t)}</strong>`:"You've covered every topic. Time to test yourself."}</p>
+  <div class="row">${n?`<a class="b p" href="#${slug(n)}">${started?"Continue":"Start here"}</a>`:`<a class="b p" href="#mock">Take the mock exam</a>`}<a class="b" href="#checkup">${S.chk?"Finish your check-up":"Where am I now?"}</a>${cd?`<a class="b" href="#cards">Review ${cd} card${cd>1?"s":""}</a>`:""}</div></div>
+  <div class="tower">${floors}<div class="key">Each window is one exam task. Read the lesson and answer its question correctly to light it. A miss in a check-up dims it again. Taller floors carry more marks.</div></div></div></div>
   <div class="w"><div class="next"><div><b>${done}/30</b>exam tasks lit</div><div><b>${best==null?"–":pct(best,60)+"%"}</b>best mock score</div><div><b>${PROJECTS.reduce((a,p)=>a+p.ms.filter((_,i)=>S.proj[p.id+i]).length,0)}/${PROJECTS.reduce((a,p)=>a+p.ms.length,0)}</b>project milestones</div></div>
   <section><h2>Your 12 weeks</h2><p class="soft">About 8 hours a week: roughly 3 on lessons and practice, 5 on building. Go faster if you already write Python.</p>
   ${WEEKS.map((w,i)=>`<div class="wk ${i===wk?"now":""}"><strong>Week ${i+1}</strong><div><strong>${w[0]}</strong>${i===wk?` <span class="soft">you're here</span>`:""}<div class="chips">${w[1]?w[1].split(" ").map(chip).join(""):`<a class="b" href="#mock">Mock exam</a>`}</div></div><div>${w[2]}</div></div>`).join("")}</section>
@@ -178,17 +180,18 @@ function qhtml(q,ord,o){ // o:{sel,reveal,act}
 
 let LQ={}; // question open inside a lesson
 function lesson(id){const l=L[id],i=ALL.indexOf(l),q=PRACTICE.find(q=>q[1]===id);if(!LQ[id])LQ[id]={seed:newSeed(),sel:null};const s=LQ[id],p=PROJECTS.filter(p=>p.tasks.includes(id)),mc=MOCK.filter(q=>q[1]===id).length;
-  const nx=ALL[i+1],pv=ALL[i-1];
+  const nx=ALL[i+1],pv=ALL[i-1],inF=S.focus.includes(id),fn=S.focus.find(x=>x!==id),fromF=inF||s.cleared;
   return`<article class="w read"><p class="soft"><a href="#lessons">Lessons</a> / ${id[0]==="0"?"Start from zero":DOMAINS[id[0]-1].name}</p><h1>${id} ${esc(l.t)}</h1>
+  ${inF?`<div class="note" style="margin-top:16px"><p><strong>On your study list.</strong> You missed this in your last check-up. Read it, mark it as read, then answer the question at the end correctly to tick it off.</p></div>`:""}
   <p class="lead" style="margin:18px 0">${fmt(esc(l.idea))}</p><ul>${l.why.map(w=>`<li>${fmt(esc(w))}</li>`).join("")}</ul>
   ${l.code?`<pre tabindex="0"><code>${esc(l.code)}</code></pre>`:""}
   <div class="note"><h3>${/^Do this/.test(l.ex)?"Try it":"Example"}</h3><p>${fmt(esc(l.ex.replace(/^Do this: /,"").replace(/^./,c=>c.toUpperCase())))}</p></div>
   <div class="note warn"><h3>Common trap</h3><p>${fmt(esc(l.trap))}</p></div>
   <div class="row" style="margin:20px 0 36px"><button class="b ${S.read[id]?"":"p"}" id="mark" data-a="read" data-id="${id}">${S.read[id]?"Mark as unread":"Mark as read"}</button><button class="b" id="ask" data-a="asktutor" data-id="${id}">Ask the tutor about this</button></div>
   ${q?`<section><h2>Check yourself</h2><p class="soft sm">Scenario: ${SCENARIOS[q[2]][0]}</p><p class="stem">${esc(q[3])}</p>${qhtml(q,order(q[0],s.seed),{sel:s.sel,reveal:s.sel!=null,act:"lans"})}
-  ${s.sel!=null?`<div class="note" role="status"><h3>${s.sel===0?"Correct":"Not this time"}</h3><p>${esc(q[5])}</p></div>${s.sel?`<button class="b" id="again" data-a="lagain">Try again</button>`:""}`:""}</section>`:`<section><h2>Say it in your own words</h2><p>${esc(l.q)}</p><details><summary>Show answer</summary><p>${esc(l.a)}</p></details></section>`}
+  ${s.sel!=null?`<div class="note" role="status"><h3>${s.sel===0?"Correct":"Not this time"}</h3><p>${esc(q[5])}</p></div>${s.sel?`<button class="b" id="again" data-a="lagain">Try again</button>`:""}`:""}${s.cleared||(inF&&s.sel===0)?`<div class="note" role="status"><h3>${s.cleared?"Ticked off your study list":"Nearly there"}</h3><p>${s.cleared?(fn?`${S.focus.length} left.`:"That was the last one. Take another check-up to see how far you've moved."):"Mark the lesson as read to tick it off your list."}</p>${s.cleared?(fn?`<a class="b p" href="#${slug(fn)}">Next on your list: ${fn} ${esc(L[fn].t)}</a>`:`<a class="b p" href="#checkup">Take another check-up</a>`):`<button class="b p" id="mark2" data-a="read" data-id="${id}">Mark as read</button>`}</div>`:""}</section>`:`<section><h2>Say it in your own words</h2><p>${esc(l.q)}</p><details><summary>Show answer</summary><p>${esc(l.a)}</p></details></section>`}
   ${p.length?`<p>You'll use this in ${p.map(x=>`<a href="#projects">${x.name}</a>`).join(" and ")}.</p>`:""}
-  <div class="row" style="justify-content:space-between;margin-top:28px">${pv?`<a class="b" href="#${slug(pv.id)}">Previous</a>`:"<span></span>"}${nx?`<a class="b ${lvl(id)===2?"p":""}" href="#${slug(nx.id)}">Next: ${nx.id}</a>`:`<a class="b" href="#mock">Mock exam</a>`}</div></article>`}
+  <div class="row" style="justify-content:space-between;margin-top:28px">${pv?`<a class="b" href="#${slug(pv.id)}">Previous</a>`:"<span></span>"}${nx?`<a class="b ${lvl(id)===2&&!fromF?"p":""}" href="#${slug(nx.id)}">Next: ${nx.id}</a>`:`<a class="b" href="#mock">Mock exam</a>`}</div></article>`}
 
 let AI=null; // Claude-written drill question
 function practice(){const s=S.sess;
@@ -204,6 +207,39 @@ function practice(){const s=S.sess;
   <label for="aitopic">Topic</label><select id="aitopic">${LESSONS.map(l=>`<option value="${l.id}" ${AI?.id===l.id?"selected":""}>${l.id} ${esc(l.t)}</option>`).join("")}</select>
   <div style="margin:12px 0"><button class="b" id="aigo" data-a="aigen" ${AI?.wait?"disabled":""}>${AI?.wait?"Writing…":AI?.q?"Write another":"Write a question"}</button></div><div role="status">${AI?.err?`<p>${esc(AI.err)}</p>`:""}</div>
   ${AI?.q?`<p class="stem">${esc(AI.q[3])}</p>${qhtml(AI.q,AI.ord,{sel:AI.sel,reveal:AI.sel!=null,act:"aians"})}${AI.sel!=null?`<div class="note"><h3>${AI.sel===0?"Matches Claude's answer":"Claude's answer differs"}</h3><p>${esc(AI.q[5])}</p></div>`:""}`:""}</section></div>`}
+
+/* ---------- check-up ---------- */
+let CR=null; // index of the open result
+const LEVELS=[[85,"Ready for the mock exam","Sit the full mock next. It's longer, timed and closer to the real thing."],[65,"Close","The basics hold. Fix the gaps below, then check again."],[40,"Building","You have a foundation. The list below is where the next marks are."],[0,"Just starting","That's normal early on. Work down the list, one lesson at a time."]];
+const level=p=>LEVELS.find(l=>p>=l[0]);
+function pickCheck(size){ // tasks tested longest ago come first, then the question seen longest ago
+  const seen=id=>S.cseen[id]||0,r=Math.random,quota={1:4,2:3,3:3,4:3,5:2},out=[];
+  for(const d of DOMAINS){const ts=shuf(LESSONS.filter(l=>+l.id[0]===d.n),r).map(l=>{const qs=shuf(CHECK.filter(q=>q[1]===l.id),r).sort((a,b)=>seen(a[0])-seen(b[0]));return{q:qs[0][0],last:Math.max(...qs.map(q=>seen(q[0])))}}).sort((a,b)=>a.last-b.last);out.push(...ts.slice(0,size===30?99:quota[d.n]).map(t=>t.q))}
+  return shuf(out,r)}
+const rank=ids=>[...ids].sort((a,b)=>(S.read[b]?1:0)-(S.read[a]?1:0)||DOMAINS[b[0]-1].w-DOMAINS[a[0]-1].w||a.localeCompare(b));
+const sinceUnread=()=>FOUNDATIONS.filter(f=>!S.read[f.id]);
+function studyList(ids){return`<ul class="list">${ids.map(id=>`<li><a class="l" href="#${slug(id)}"><span class="soft">${id}</span><span><b>${esc(L[id].t)}</b><br><span class="soft sm">${S.read[id]?"You've read this one, so go over it again":"You haven't studied this yet"}</span></span><span class="soft sm">Study</span></a></li>`).join("")}</ul>`}
+function checkup(){const c=S.chk;
+  if(c){const id=c.order[c.i],q=Q[id],a=c.ans[id];return`<div class="w read"><div class="row" style="justify-content:space-between"><h2>Question ${c.i+1} of ${c.order.length}</h2><button class="b" id="kquit" data-a="kquit">${asking?"Discard this check-up?":"Stop"}</button></div>${bar(pct(c.i,c.order.length))}
+   <p class="soft" style="margin:14px 0 0"><strong>${SCENARIOS[q[2]][0]}.</strong> ${SCENARIOS[q[2]][1]}</p><p class="stem">${esc(q[3])}</p>${qhtml(q,order(id,c.seed),{sel:a??null,reveal:false,act:"kans"})}
+   <button class="opt ${a===-1?"sel":""}" id="odk" data-a="kans" data-k="-1" aria-pressed="${a===-1}"><b>?</b><span>I don't know yet</span></button>
+   <div class="row" style="margin-top:16px"><button class="b" id="kprev" data-a="kgo" data-i="${c.i-1}" ${c.i?"":"disabled"}>Previous</button><button class="b p" id="knext" data-a="${c.i+1<c.order.length?"kgo":"kdone"}" data-i="${c.i+1}" ${a==null?"disabled":""}>${c.i+1<c.order.length?"Next":"See where I am"}</button></div></div>`}
+  const list=S.checks,r=CR!=null?list[CR]:null;
+  if(r){const n=r.order.length,ok=r.order.filter(i=>r.ans[i]===0),p=pct(ok.length,n),lv=level(p),dr=domRes(r),latest=CR===list.length-1,missed=rank(new Set(r.order.filter(i=>r.ans[i]!==0).map(i=>Q[i][1]))),todo=latest?S.focus:missed,got=[...new Set(ok.map(i=>Q[i][1]))].sort(),dk=r.order.filter(i=>r.ans[i]===-1).length,prev=list[CR-1],un=sinceUnread();
+   return`<div class="w read"><p><a href="#checkup" data-a="kback">All check-ups</a></p><p class="soft" style="margin:0">Where you are now</p><h1>${lv[1]}: ${p}%</h1><p class="lead" style="margin:12px 0 20px">${ok.length} of ${n} right${dk?`, ${dk} marked "don't know"`:""}. ${lv[2]}</p>
+   ${prev?`<p>Last time you got ${pct(prev.order.filter(i=>prev.ans[i]===0).length,prev.order.length)}%.</p>`:""}
+   ${todo.length?`<section><h2>Study these next</h2><p>${latest?"In order. Lessons you've read but missed come first, then the domains worth the most marks.":"What you missed in this check-up."}</p>${latest&&un.length>3?`<p>Start with <a href="#${slug(un[0].id)}">the basics (${un[0].id})</a> if the questions used words you didn't recognise.</p>`:""}${latest?`<a class="b p" href="#${slug(todo[0])}">Start with ${todo[0]} ${esc(L[todo[0]].t)}</a>`:""}<div style="margin-top:14px">${studyList(todo.slice(0,5))}</div>${todo.length>5?`<details><summary>${todo.length-5} more after that</summary>${studyList(todo.slice(5))}</details>`:""}</section>`:`<div class="note"><h3>Nothing left on your list</h3><p>${p>=85?`<a href="#mock">Take the mock exam</a> next.`:"Take another check-up to test what you've learned."}</p></div>`}
+   <section><h2>By domain</h2>${dr.filter(x=>x.n).map(x=>`<div class="dom"><span>${x.d.name}</span><span>${x.ok}/${x.n}</span>${bar(pct(x.ok,x.n))}</div>`).join("")}<p class="soft sm">${n===15?"15 questions is a rough reading, and it covers half of the 30 tasks. The full check-up covers them all.":"One question per task is a good pointer, not proof. A lucky guess or a slip can move it."}</p></section>
+   ${got.length?`<section><h2>You got these</h2><div class="chips">${got.map(chip).join("")}</div></section>`:""}
+   <section><h2>Your answers</h2>${r.order.map((id,i)=>{const q=Q[id],a=r.ans[id];return`<details><summary>${i+1}. ${a===0?"Correct":a===-1?"Didn't know":"Wrong"} · ${q[1]} ${esc(L[q[1]].t)}</summary><p class="stem">${esc(q[3])}</p>${qhtml(q,order(id,r.seed),{sel:a,reveal:true,act:""})}<div class="note"><p>${esc(q[5])}</p><p><a href="#${slug(q[1])}">Go to lesson ${q[1]}</a></p></div></details>`}).join("")}</section></div>`}
+  return`<div class="w read"><h1>Where am I now?</h1><p class="lead" style="margin:12px 0 20px">Take a check-up whenever you like. You'll see your level, what to study next, and a button that takes you straight there.</p>
+  <div class="row"><button class="b p" id="k15" data-a="kstart" data-n="15">Quick: 15 questions, about 15 minutes</button><button class="b" id="k30" data-a="kstart" data-n="30">Full: all 30 tasks, about 30 minutes</button></div>
+  <ul style="margin-top:20px"><li>No timer. Stop partway and carry on later, on any device.</li><li>Choose "I don't know yet" instead of guessing. It makes your study list more accurate. On the real exam, always guess.</li><li>These 60 questions are separate from practice and the mock, and you get the ones you haven't seen first.</li></ul>
+  ${S.focus.length?`<section style="margin-top:36px"><h2>Your study list</h2><a class="b p" href="#${slug(S.focus[0])}">Continue with ${S.focus[0]}</a><div style="margin-top:14px">${studyList(S.focus.slice(0,5))}</div>${S.focus.length>5?`<p class="soft">And ${S.focus.length-5} more after those.</p>`:""}</section>`:""}
+  ${list.length?`<section style="margin-top:36px"><h2>Your check-ups</h2>${list.map((c,i)=>{const p=pct(c.order.filter(q=>c.ans[q]===0).length,c.order.length);return`<div class="dom"><span>${mdate(c.at)}, ${c.order.length} questions: ${level(p)[1].toLowerCase()}</span><span>${p}%</span>${bar(p)}<button class="b" id="kr${i}" data-a="krev" data-i="${i}" style="justify-self:start;margin-top:6px">See results</button></div>`}).reverse().join("")}</section>`:""}</div>`}
+function finishCheck(){const c=S.chk,at=Date.now(),miss=new Set(),ok=new Set();for(const id of c.order){S.cseen[id]=at;(c.ans[id]===0?ok:miss).add(Q[id][1])}
+  S.focus=rank(new Set([...S.focus.filter(t=>!ok.has(t)),...miss]));S.checks.push({at,order:c.order,ans:c.ans,seed:c.seed});S.checks=S.checks.slice(-20);S.chk=null;CR=S.checks.length-1;LQ={};save()}
+const tick=id=>{if(S.focus.includes(id)&&S.read[id]&&LQ[id]?.sel===0){S.focus=S.focus.filter(x=>x!==id);LQ[id].cleared=true}};
 
 let REV=null, asking=false;
 function mock(){const m=S.live;
@@ -224,7 +260,7 @@ function mock(){const m=S.live;
   ${S.mocks.length?`<section style="margin-top:40px"><h2>Your sittings</h2><ul class="list">${S.mocks.map((m,i)=>`<li><div class="row" style="justify-content:space-between;padding:10px 0"><span>${mdate(m.at)} · ${pct(m.score,60)}% · ${Math.round(m.ms/60e3)} min</span><button class="b" id="r${i}" data-a="mrev" data-i="${i}">Review</button></div></li>`).reverse().join("")}</ul></section>`:""}
   <section style="margin-top:40px"><h2>More questions</h2><p>The <a href="https://github.com/vinipx/cca-prep">vinipx/cca-prep</a> repo you started from has 170 more. It was written for an earlier version of the exam, so skip multiple-answer items and check anything that conflicts with the <a href="#exam">exam facts</a>. Avoid sites that sell "real" questions: using them breaks the exam agreement and can get you banned.</p></section></div>`}
 function clock(){const t=Math.max(0,S.live.end-Date.now())/1e3|0;return`${t/3600|0}:${String((t%3600)/60|0).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
-function finish(){const m=S.live;if(!m)return;S.mocks.push({at:Date.now(),ms:Math.min(MOCK_MS,Date.now()-(m.end-MOCK_MS)),order:m.order,ans:m.ans,seed:m.seed,score:m.order.filter(i=>m.ans[i]===0).length});S.mocks=S.mocks.slice(-10);S.live=null;asking=false;REV=S.mocks.length-1;save()}
+function finish(){const m=S.live;if(!m)return;S.mocks.push({at:Date.now(),ms:Math.min(MOCK_MS,Date.now()-(m.end-MOCK_MS)),order:m.order,ans:m.ans,seed:m.seed,score:m.order.filter(i=>m.ans[i]===0).length});S.mocks=S.mocks.slice(-20);S.live=null;asking=false;REV=S.mocks.length-1;save()}
 setInterval(()=>{if(!S.live)return;if(Date.now()>=S.live.end){finish();if(view()==="mock")render(true);return}const c=$("#clock");if(c)c.textContent=clock()},1e3);
 
 let shown=false, extra=0;
@@ -255,7 +291,7 @@ function prompt(){const m=S.mode,l=L[S.topic],p=PROJECTS.find(p=>p.id===S.topic)
   const base="You are a patient, exact tutor helping one person go from beginner to passing the Claude Certified Architect – Foundations exam (60 scenario-based single-answer questions; domains: agentic architecture 27%, tool design and MCP 18%, Claude Code 20%, prompts and structured output 20%, context and reliability 15%). Use plain words and define any term the first time. Keep replies under 200 words unless code is needed. Use simple Markdown only: short paragraphs, bullets, code fences. No tables. If you're unsure whether a detail of a product is current, say so. Never claim to know real exam questions. Exam reasoning to reinforce: find the root cause; enforce hard rules in code, guide judgement with prompts; prefer the smallest change that works.";
   const how={explain:"Explain with one everyday comparison and one concrete example, then ask one short question to check understanding.",quiz:"Quiz the learner. Ask ONE short scenario question at a time and wait. When they answer, say what is right, what is missing and why the tempting alternative fails, then ask the next, slightly harder one.",grade:"The learner will describe a design. Score it out of 5 on each of: root cause, enforcement, error handling, context use, simplicity. Name the single most valuable improvement. Be candid. If they haven't given a design, set them a short scenario first.",project:"Help with their portfolio project. Give a hint and a question before giving code, and give code only if they ask for it or have tried. They must be able to explain every line in an interview.",interview:"Act as a friendly but probing hiring manager for an AI engineering role. Ask one question at a time about their projects and decisions. After each answer give two sentences of feedback, then the next question. Never invent results for them; if a claim lacks evidence, ask how it was measured."}[m];
   const ctx=l?`\n\nTopic, exam task ${l.id}: ${l.t}\n${l.idea}\n- ${l.why.join("\n- ")}\nCommon trap: ${l.trap}`:p?`\n\nProject: ${p.name}. ${p.pitch}\nStack: ${p.stack}\nDesign:\n${p.arch}\nMilestones:\n${p.ms.map((x,i)=>`${S.proj[p.id+i]?"[done]":"[to do]"} ${x[0]}: ${x[1]}`).join("\n")}\nDone when: ${p.accept.join("; ")}`:"";
-  const weak=LESSONS.filter(l=>PRACTICE.some(q=>q[1]===l.id&&S.ans[q[0]]&&!S.ans[q[0]].ok)).map(l=>l.id+" "+l.t);
+  const weak=LESSONS.filter(l=>PRACTICE.some(q=>q[1]===l.id&&S.ans[q[0]]&&!S.ans[q[0]].ok)).map(l=>l.id+" "+l.t);weak.unshift(...S.focus.map(i=>i+" "+L[i].t).filter(x=>!weak.includes(x)));
   return base+"\n\nMode: "+how+ctx+(weak.length&&!ctx?"\n\nThe learner recently missed: "+weak.slice(0,6).join("; "):"")}
 const why=e=>({not_granted:"The tutor needs your permission to use Claude. Send again and choose Allow.",rate_limited:"You've hit your usage limit for now. Your message is still here, so try again later."}[e?.code]||"That didn't go through. Your message is still here, so try again.");
 const NOAI="The tutor works when you open this page on claude.ai while signed in. Offline, open the project folder in Claude Code and use /teach or /quiz.";
@@ -290,14 +326,14 @@ function exam(){return`<div class="w read"><h1>Exam facts</h1><p class="lead" st
 const view=()=>{const h=location.hash.slice(1);return h.startsWith("lesson-")?"lesson":VIEWS[h]?h:"plan"};
 function render(top){const v=view(),f=document.activeElement?.id,y=scrollY,sel=f==="msg"?$("#msg").selectionStart:0;
   let id=location.hash.slice(8).replace("-",".");
-  main.innerHTML=v==="lesson"?(L[id]?lesson(id):lessons()):({plan,lessons,practice,mock,cards,projects,tutor,exam}[v])();
+  main.innerHTML=v==="lesson"?(L[id]?lesson(id):lessons()):({plan,checkup,lessons,practice,mock,cards,projects,tutor,exam}[v])();
   $("#nav").innerHTML=Object.entries(VIEWS).map(([k,n])=>`<a href="#${k}" ${k===v||(v==="lesson"&&k==="lessons")?'aria-current="page"':""}>${n}</a>`).join("");
   if(top){scrollTo(0,0);main.focus({preventScroll:true});const c=$("#nav [aria-current]");if(c)$("#nav").scrollLeft=c.offsetLeft-60}
   else{scrollTo(0,y);const e=f&&document.getElementById(f);if(e){e.focus({preventScroll:true});if(f==="msg")e.setSelectionRange(sel,sel)}}}
 const mark=(q,ok)=>{S.ans[q]={ok,at:Date.now()};save()};
 const A={
-  read:d=>{if(S.read[d.id])delete S.read[d.id];else S.read[d.id]=1;save()},
-  lans:d=>{const id=location.hash.slice(8).replace("-","."),q=PRACTICE.find(q=>q[1]===id);LQ[id].sel=+d.k;mark(q[0],+d.k===0)},
+  read:d=>{if(S.read[d.id])delete S.read[d.id];else S.read[d.id]=1;tick(d.id);save()},
+  lans:d=>{const id=location.hash.slice(8).replace("-","."),q=PRACTICE.find(q=>q[1]===id);LQ[id].sel=+d.k;tick(id);mark(q[0],+d.k===0)},
   lagain:()=>{delete LQ[location.hash.slice(8).replace("-",".")]},
   asktutor:d=>{S.topic=d.id;S.mode="explain";S.draft=`Explain ${d.id} (${L[d.id].t}) to me like I'm new to this.`;save();location.hash="tutor"},
   projhelp:d=>{S.topic=d.p;S.mode="project";S.draft="Where should I start on the next milestone?";save();location.hash="tutor"},
@@ -305,6 +341,9 @@ const A={
   pans:d=>{const s=S.sess;s.sel=+d.k;if(s.sel===0)s.ok++;mark(s.ids[s.i],s.sel===0)},
   pnext:()=>{S.sess.i++;S.sess.sel=null;save();return 1},pstop:()=>{S.sess=null;save();return 1},
   aigen:()=>{aigen();return 0},aians:d=>{AI.sel=+d.k},
+  kstart:d=>{S.chk={order:pickCheck(+d.n),ans:{},i:0,seed:newSeed()};asking=false;save();return 1},
+  kans:d=>{const c=S.chk;c.ans[c.order[c.i]]=+d.k;save()},kgo:d=>{asking=false;S.chk.i=Math.max(0,+d.i);save();return 1},kdone:()=>{finishCheck();return 1},
+  kquit:()=>{if(!asking){asking=true;return}asking=false;S.chk=null;save();return 1},krev:d=>{CR=+d.i;return 1},kback:()=>{CR=null;return 1},
   mstart:()=>{const seed=newSeed(),r=rng(seed);const g=shuf([1,2,3,4,5,6],r);S.live={order:g.flatMap(s=>shuf(MOCK.filter(q=>q[2]===s).map(q=>q[0]),r)),ans:{},flag:{},i:0,seed,end:Date.now()+MOCK_MS,pal:false};asking=false;save();return 1},
   mans:d=>{const m=S.live,id=m.order[m.i];if(m.ans[id]===+d.k)delete m.ans[id];else m.ans[id]=+d.k;save()},
   mgo:d=>{const m=S.live;m.pal=$("#pal").open;m.i=Math.max(0,Math.min(59,+d.i));save();return 1},
@@ -314,14 +353,14 @@ const A={
   cgrade:d=>{const c=queue()[0],o=S.cards[c[0]];if(!o&&extra)extra--;const b=d.ok==="1"?Math.min((o?.b??-1)+1,4):0;S.cards[c[0]]={b,due:Date.now()+(d.ok==="1"?[1,2,4,8,16][b]*DAY-36e5*4:6e5)};shown=false;save()},
   ms:d=>{if(S.proj[d.k])delete S.proj[d.k];else S.proj[d.k]=1;save()},
   mode:d=>{S.mode=d.m;S.draft=$("#msg").value;save()},send:()=>{send();return 0},halt:()=>{ctl?.abort();return 0},clr:()=>{S.chat=[];chatErr="";save()},
-  wipe:(d,e)=>{if(e.dataset.sure){S=blank();LQ={};REV=null;save();return 1}e.dataset.sure=1;e.textContent="Yes, clear it all";return 0}
+  wipe:(d,e)=>{if(e.dataset.sure){S=blank();LQ={};REV=null;CR=null;save();return 1}e.dataset.sure=1;e.textContent="Yes, clear it all";return 0}
 };
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.disabled||!A[t.dataset.a])return;if(t.tagName==="A")e.preventDefault();
   const open=[...document.querySelectorAll("details")].map(d=>d.open);const r=A[t.dataset.a](t.dataset,t);if(r===0)return;render(r===1);
   if(r!==1){const ds=document.querySelectorAll("details");if(ds.length===open.length)ds.forEach((d,i)=>d.open=open[i]);({cshow:"cyes",cgrade:"cshow",pans:"nxt",mask:"myes",mcancel:"mend"})[t.dataset.a]&&document.getElementById({cshow:"cyes",cgrade:"cshow",pans:"nxt",mask:"myes",mcancel:"mend"}[t.dataset.a])?.focus({preventScroll:true})}});
 document.addEventListener("input",e=>{if(e.target.id==="msg"){S.draft=e.target.value;save()}});
 document.addEventListener("change",e=>{if(e.target.id==="topic"){S.topic=e.target.value;save()}});
-addEventListener("hashchange",()=>{asking=false;shown=false;render(true)});
+addEventListener("hashchange",()=>{asking=false;CR=REV=null;shown=false;render(true)});
 addEventListener("visibilitychange",()=>{if(document.hidden)push()});
 if(S.live&&Date.now()>=S.live.end)finish();
 render();connect();

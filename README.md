@@ -16,7 +16,7 @@ Update the status as you go. When one is finished, link to its own repository an
 
 ## Study
 
-**In the browser:** open `app/index.html`. It has lessons, practice, a timed mock, flashcards and project checklists. Progress is saved in that browser. The tutor and progress sync work only in the claude.ai version.
+**In the browser:** open `app/index.html`. It has lessons, a check-up that builds a study list, practice, a timed mock, flashcards and project checklists. Progress is saved in that browser. The tutor and progress sync work only in the claude.ai version.
 
 **In Claude Code:** run `claude` in this folder, then:
 

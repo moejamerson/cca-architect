@@ -16,6 +16,7 @@ The owner is learning from zero to pass Claude Certified Architect – Foundatio
 
 - `app/lessons.js`: 8 basics and 30 lessons, one per exam task. The source of truth for content.
 - `app/questions.js`: 30 practice questions and 60 mock questions. The first option is always the correct one. Don't show or quote mock questions (`window.MOCK`) before the learner has sat the mock.
+- `app/checkup.js`: 60 check-up questions, two per task. They measure where the learner is, so don't show, quote or paraphrase them (`window.CHECK`) in teaching or quizzes.
 - `app/projects.js`: project briefs, also written out in each `projects/` README.
 - `progress.md`: what the learner has done in Claude Code. The skills create and update it. It's separate from the progress saved in the app.
 
