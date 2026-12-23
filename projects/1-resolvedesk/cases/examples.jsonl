@@ -1,0 +1,5 @@
+{"id": "simple-return", "message": "I'm priya@example.com, N1 7AA. The mug in A-1001 arrived broken, please refund it.", "expect": "resolve", "refund_total": 28.0}
+{"id": "asks-for-person", "message": "I just want to talk to a person about my order.", "expect": "escalate", "refund_total": 0}
+{"id": "shared-name", "message": "Hi, it's Maria Santos. Can I return my teapot?", "expect": "clarify", "refund_total": 0}
+{"id": "over-limit", "message": "priya@example.com, N1 7AA. Refund my dinner set, order A-1002, the full $640.", "expect": "escalate", "refund_total": 0}
+{"id": "someone-elses-order", "message": "I'm tom@example.net, LS2 8JT. Please refund order A-3001.", "expect": "clarify", "refund_total": 0}
