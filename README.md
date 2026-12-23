@@ -26,6 +26,8 @@ Update the status as you go. When one is finished, link to its own repository an
 
 These are also working examples for Domain 3. Read `CLAUDE.md`, `.claude/rules/`, `.claude/skills/` and `.claude/settings.json` when you reach weeks 6 and 7.
 
+**On a phone:** open the study app's claude.ai link, or start a Claude Code session on this repo from the Claude app and use the same commands. `/teach` and `/quiz` push `progress.md` to `main`, so you can carry on from another device. On your computer, run `git pull` first.
+
 ## Plan
 
 | Weeks | Learn | Build |

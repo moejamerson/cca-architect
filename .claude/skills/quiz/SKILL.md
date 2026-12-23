@@ -10,4 +10,4 @@ Quiz scope: $ARGUMENTS. If that's blank, use the topics marked shaky in `progres
 - Each is a short situation where something is going wrong, with four options of similar length and one best answer. Vary the position of the correct answer.
 - Ask one question per message. Don't hint at the answer.
 - After each reply: say if it's right, name the root cause, and say why the most tempting wrong option fails. If they were right for the wrong reason, say so.
-- At the end give the score, the one idea to revisit and the lesson id. Update `progress.md`.
+- At the end give the score, the one idea to revisit and the lesson id. Update `progress.md` and save it as `CLAUDE.md` describes.

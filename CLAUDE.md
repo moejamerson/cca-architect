@@ -18,3 +18,12 @@ The owner is learning from zero to pass Claude Certified Architect – Foundatio
 - `app/questions.js`: 30 practice questions and 60 mock questions. The first option is always the correct one. Don't show or quote mock questions (`window.MOCK`) before the learner has sat the mock.
 - `app/projects.js`: project briefs, also written out in each `projects/` README.
 - `progress.md`: what the learner has done in Claude Code. The skills create and update it. It's separate from the progress saved in the app.
+
+## Switching between phone and computer
+
+The learner moves between cloud sessions on a phone and a local checkout. Anything not pushed is lost when a cloud session ends.
+
+- At the start of a session, fetch and fast-forward `main` before reading `progress.md`. If that isn't possible cleanly, say so and don't discard anything.
+- After updating `progress.md`, commit that file alone and push it to `main`. This applies to `progress.md` only. For anything else, ask first. If the push is refused, say so and name the branch the update is on.
+- For project code, offer to commit and push before the learner stops. Ask first.
+- In a cloud session, assume a small screen: short messages, short code blocks, one question at a time.
